@@ -68,8 +68,8 @@ from this folder.
 
 | Upload | File |
 | --- | --- |
-| Privacy policy screenshots | `privacy-policy-page.png` |
-| Homepage screenshot with the privacy-policy link | `homepage.png` (see the gaps below) |
+| Privacy policy screenshots | `privacy-policy-page.png` (whole page), `privacy-policy-youtube-section.png` (the YouTube API Services section) |
+| Homepage screenshot with the privacy-policy link | `homepage-footer.png` (footer with the **Privacy** and **YouTube** links), `homepage.png` (whole page) |
 | Terms of Service documentation | `terms.pdf` (or `terms.png`), from `TERMS.md` |
 
 ## Section 6: Additional evidence
@@ -84,14 +84,14 @@ from this folder.
 **[OWNER]** reads and ticks every attestation (YouTube API Terms, Google Privacy Policy, Developer Policies,
 termination, demo-account waiver, truthfulness, data-usage consent, support recording), then clicks **Submit**.
 
-## Known gaps before submitting
+## Website changes made for the audit
 
-1. **The home page (`/ai/`) has no link to the privacy policy**, and nothing YouTube-branded. The form asks for a
-   home-page screenshot showing where the privacy-policy link is. Fix: a "Privacy" link (and a "YouTube" link to the
-   channel) in the home page footer.
-2. **The privacy policy has no YouTube section.** YouTube's Developer Policies ask an API client's privacy policy to
-   say it uses YouTube API Services, link to the Google Privacy Policy, say what YouTube data it accesses and stores,
-   and say how to revoke access (https://myaccount.google.com/permissions). Fix: a short "YouTube API Services"
-   section on the same page (no new page).
+Both shipped in [JackTelford/QuantumSolutions#134](https://github.com/JackTelford/QuantumSolutions/pull/134) and are
+live (November 30, 2026):
 
-After either fix is live, take `homepage.png` and `privacy-policy-page.png` again.
+1. **Home page (`/ai/`) footer**: **Privacy** links to `/ai/privacy-policy-page` and **YouTube** to the channel.
+2. **Privacy policy**: a **YouTube API Services** section that says the tool uses YouTube API Services, links the
+   YouTube Terms of Service and the Google Privacy Policy, says what YouTube data is accessed and kept, how to revoke
+   access (https://myaccount.google.com/permissions), the 7-day token deletion, and the embeds' cookies.
+
+The screenshots in this folder were taken after that deploy.
