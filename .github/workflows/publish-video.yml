@@ -126,5 +126,5 @@ jobs:
             echo ""
             echo "${{ steps.youtube.outputs.url }}"
             echo ""
-            echo "Uploads from an API project that hasn't passed YouTube's audit stay private: see SETUP.md, step 9."
+            echo "Uploads from an API project that hasn't passed YouTube's audit stay private: see SETUP.md, step 8."
           } >> "$GITHUB_STEP_SUMMARY"
