@@ -146,13 +146,14 @@ the three names, pasting the `client_id`, `client_secret` and `refresh_token` va
 ## 8. Request the YouTube API audit (needed for unlisted and public uploads)
 
 YouTube locks **every video uploaded through the API by an unaudited project to private**, even though the videos are
-uploaded unlisted by default. Until the project passes the audit, either:
+uploaded unlisted by default, and such a video **can't be made unlisted or public afterwards**, not even in YouTube
+Studio. Until the project passes the audit, the workflow's uploads are only good for private tests. To publish a
+video people can watch before then:
 
-- let the workflow upload, and change each video to unlisted or public in
-  [YouTube Studio](https://studio.youtube.com/channel/UCMbF2spAFDaG0VGWbN69naQ/videos) if Studio allows it; **or**
-- upload the MP4 in YouTube Studio by hand, put its id in `video.json`
-  (`"youtube": {"id": "...", "url": "https://youtu.be/...", "version": "v1"}`), and run
-  `python tools/youtube/youtube.py update <slug>` for the description, chapters, playlists and thumbnail.
+1. Upload the MP4 in [YouTube Studio](https://studio.youtube.com/channel/UCMbF2spAFDaG0VGWbN69naQ/videos) by hand.
+2. Put its id in `video.json`: `"youtube": {"id": "...", "url": "https://youtu.be/...", "version": "v1"}`.
+3. Merge it: the **YouTube metadata** workflow (or `python tools/youtube/youtube.py update <slug>`) then sets the
+   title, description, chapters, tags, playlists and thumbnail from `video.json`. Those calls aren't restricted.
 
 To unlock unlisted and public uploads, submit the free
 [YouTube API Services audit and quota extension form](https://support.google.com/youtube/contact/yt_api_form) once,
