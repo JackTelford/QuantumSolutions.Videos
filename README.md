@@ -64,7 +64,7 @@ flowchart LR
 <!-- videos:start -->
 | Video | Length | YouTube | Source |
 | --- | --- | --- | --- |
-| [Email in the Omnichannel Inbox: Conversations, Broadcasts, Deliverability](videos/pr-817-email-demo) | 2:50 | not uploaded | [CrestApps/CrestApps.OrchardCore#817](https://github.com/CrestApps/CrestApps.OrchardCore/pull/817) |
+| [Email in the Omnichannel Inbox: Conversations, Broadcasts, Deliverability](videos/pr-817-email-demo) | 2:50 | [https://youtu.be/JeoZnglo5u8](https://youtu.be/JeoZnglo5u8) | [CrestApps/CrestApps.OrchardCore#817](https://github.com/CrestApps/CrestApps.OrchardCore/pull/817) |
 <!-- videos:end -->
 
 ## Quick start

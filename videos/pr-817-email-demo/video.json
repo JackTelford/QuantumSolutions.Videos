@@ -35,5 +35,11 @@
     "repository": "CrestApps/CrestApps.OrchardCore",
     "pullRequest": 817,
     "feature": "Omnichannel email"
+  },
+  "youtube": {
+    "id": "JeoZnglo5u8",
+    "url": "https://youtu.be/JeoZnglo5u8",
+    "version": "v1",
+    "thumbnailPending": true
   }
 }
