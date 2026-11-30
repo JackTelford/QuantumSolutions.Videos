@@ -1,0 +1,130 @@
+name: Publish video
+
+# Publishing a release tagged <slug>/v<N> (created as a draft by `youtube.py release`) sends its MP4 to the
+# Quantum Core Solutions YouTube channel with everything in videos/<slug>/video.json, then records the YouTube id in
+# videos/<slug>/video.json and the README index on main, and adds the YouTube link to the release notes.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release tag to publish, such as ava-messenger-overview/v1'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-video
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      # Optional: overrides the channel id in tools/youtube/youtube.py. Uploads stop when the credentials act for
+      # any other channel.
+      YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+    steps:
+      - name: Read the release tag
+        id: tag
+        run: |
+          if ! [[ "$TAG" =~ ^([a-z0-9-]+)/(v[0-9]+)$ ]]; then
+            echo "::error::'$TAG' is not a video release tag: expected <slug>/v<N>, such as ava-messenger-overview/v1."
+            exit 1
+          fi
+          echo "slug=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "version=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the YouTube credentials
+        run: |
+          if [ -z "$YOUTUBE_REFRESH_TOKEN" ] || [ -z "$YOUTUBE_CLIENT_ID" ] || [ -z "$YOUTUBE_CLIENT_SECRET" ]; then
+            echo "::error::Set the YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN secrets (see SETUP.md), then run this workflow again for $TAG."
+            exit 1
+          fi
+
+      # The latest main, not the tag: the video's metadata may have been corrected since the tag was made, and the
+      # YouTube id is committed back to main.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/youtube/requirements.txt
+
+      - name: Install the tools
+        run: pip install -r tools/youtube/requirements.txt
+
+      - name: Check the video folder
+        run: |
+          slug='${{ steps.tag.outputs.slug }}'
+          [ -f "videos/$slug/video.json" ] || { echo "::error::videos/$slug/video.json is not on main: merge the video's folder before publishing its release."; exit 1; }
+          python tools/youtube/youtube.py description "$slug" > /dev/null
+
+      - name: Check the channel
+        run: python tools/youtube/youtube.py channel
+
+      - name: Download the video
+        id: file
+        run: |
+          gh release download "$TAG" --pattern '*.mp4' --dir release --repo "$GITHUB_REPOSITORY"
+          file=$(ls release/*.mp4 | head -n 1)
+          [ -n "$file" ] || { echo "::error::The release $TAG has no MP4 attached."; exit 1; }
+          echo "path=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to YouTube
+        id: youtube
+        run: |
+          slug='${{ steps.tag.outputs.slug }}'
+          version='${{ steps.tag.outputs.version }}'
+          existing=$(python -c "import json; print(json.load(open('videos/$slug/video.json')).get('youtube', {}).get('version', ''))")
+          if [ "$existing" = "$version" ]; then
+            echo "::error::$slug $version is already on YouTube. Publish a new version (youtube.py release) or edit video.json for metadata."
+            exit 1
+          fi
+          python tools/youtube/youtube.py publish "$slug" --file '${{ steps.file.outputs.path }}' --version "$version"
+
+      # Runs even when the upload step failed after the upload (captions, thumbnail, playlists), so a video that
+      # reached YouTube is never uploaded twice by a rerun.
+      - name: Record the YouTube id
+        if: ${{ !cancelled() && steps.youtube.outputs.id != '' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add 'videos/${{ steps.tag.outputs.slug }}/video.json' README.md
+          git commit -m "Publish ${{ steps.tag.outputs.slug }} ${{ steps.tag.outputs.version }}: ${{ steps.youtube.outputs.url }}"
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          echo "::error::Couldn't push the YouTube id to main. Add it to videos/${{ steps.tag.outputs.slug }}/video.json by hand: ${{ steps.youtube.outputs.url }}"
+          exit 1
+
+      - name: Add the YouTube link to the release
+        if: ${{ !cancelled() && steps.youtube.outputs.id != '' }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --notes "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body)
+
+          **YouTube:** ${{ steps.youtube.outputs.url }}"
+
+      - name: Summary
+        if: ${{ !cancelled() && steps.youtube.outputs.id != '' }}
+        run: |
+          {
+            echo "### ${{ steps.tag.outputs.slug }} ${{ steps.tag.outputs.version }} is on YouTube"
+            echo ""
+            echo "${{ steps.youtube.outputs.url }}"
+            echo ""
+            echo "Uploads from an API project that hasn't passed YouTube's audit stay private: see SETUP.md, step 9."
+          } >> "$GITHUB_STEP_SUMMARY"
