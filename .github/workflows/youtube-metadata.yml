@@ -54,7 +54,8 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python tools/youtube/youtube.py update --all
           else
-            changed=$(git diff --name-only HEAD~1 HEAD -- 'videos/*/video.json' | cut -d/ -f2 | sort -u)
+            # Added or modified only: a removed video has nothing left to update.
+            changed=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'videos/*/video.json' | cut -d/ -f2 | sort -u)
             if [ -n "$changed" ]; then
               python tools/youtube/youtube.py update $changed
             fi
