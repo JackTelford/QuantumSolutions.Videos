@@ -52,11 +52,11 @@ jobs:
 
       # The latest main, not the tag: the video's metadata may have been corrected since the tag was made, and the
       # YouTube id is committed back to main.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
