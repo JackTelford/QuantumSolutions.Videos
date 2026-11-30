@@ -1,0 +1,39 @@
+{
+  "title": "AVA on Messenger: Answer Every Lead, Day and Night | Quantum Core Solutions",
+  "description": "One or two sentences on the problem the feature solves.\n\nOne or two sentences on how the feature solves it.\n\nIn this video:\n• What the first chapter covers\n• What the second chapter covers\n• What the last chapter covers",
+  "hashtags": [
+    "QuantumCoreSolutions",
+    "AVA",
+    "SaaS"
+  ],
+  "tags": [
+    "Quantum Core Solutions",
+    "AVA",
+    "AI agent",
+    "SaaS",
+    "Orchard Core",
+    ".NET"
+  ],
+  "categoryId": "28",
+  "privacyStatus": "unlisted",
+  "playlists": [
+    "Quantum Core Solutions"
+  ],
+  "chapters": [],
+  "links": [
+    {
+      "label": "Quantum Core Solutions",
+      "url": "https://quantumcoresolutions.net"
+    },
+    {
+      "label": "Subscribe",
+      "url": "https://www.youtube.com/@quantumcoresolutions?sub_confirmation=1"
+    }
+  ],
+  "embeddedIn": [],
+  "source": {
+    "repository": "JackTelford/QuantumSolutions",
+    "pullRequest": null,
+    "feature": "Facebook.Messenger"
+  }
+}
