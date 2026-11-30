@@ -32,7 +32,8 @@ owner's Google account), admin access to this GitHub repository, Python 3.11+, a
 
 > **Status (November 30, 2026):** steps 1 to 7 are done. The project exists, the YouTube Data API v3 is enabled, the
 > consent screen is **In production**, the Desktop OAuth client exists, the channel is signed in, and the three
-> secrets are stored. What is left is step 8: the API audit, and the channel's phone verification.
+> secrets are stored, and the channel is verified by phone (custom thumbnails work). What is left is step 8: the API
+> audit ([docs/audit](docs/audit/FORM-ANSWERS.md)).
 
 ---
 
@@ -73,10 +74,10 @@ The API only acts for a Google account that signed in and allowed access, which 
    ```
 
 6. **Branding** (left menu): Google keeps **Publish app** disabled until the app has a home page and a privacy policy
-   on authorized domains. Set **Application home page** to `https://quantumcoresolutions.net`, **Application privacy
-   policy link** to `https://github.com/JackTelford/QuantumSolutions.Videos/blob/main/PRIVACY.md` (or a privacy page
-   of the website, once it has one), add `quantumcoresolutions.net` and `github.com` under **Authorized domains**,
-   and **Save**.
+   on authorized domains. Set **Application home page** to `https://quantumcoresolutions.net/ai/` and **Application
+   privacy policy link** to `https://quantumcoresolutions.net/ai/privacy-policy-page` (the site's `ai` tenant), add
+   `quantumcoresolutions.net` under **Authorized domains**, and **Save**. Don't upload a logo: a logo makes Google
+   require full app verification.
 7. **Audience > Publishing status > Publish app** > **Confirm**, so it reads **In production**.
 
    > **Do not skip this.** While the app is in *Testing*, Google expires its refresh tokens after **7 days**, and the
@@ -154,6 +155,10 @@ video people can watch before then:
 2. Put its id in `video.json`: `"youtube": {"id": "...", "url": "https://youtu.be/...", "version": "v1"}`.
 3. Merge it: the **YouTube metadata** workflow (or `python tools/youtube/youtube.py update <slug>`) then sets the
    title, description, chapters, tags, playlists and thumbnail from `video.json`. Those calls aren't restricted.
+
+Every answer, the diagrams, the Terms of Service document and the evidence screenshots are ready in
+[docs/audit](docs/audit/FORM-ANSWERS.md); that file also lists what only the owner can fill in and the two gaps to fix
+on the website first.
 
 To unlock unlisted and public uploads, submit the free
 [YouTube API Services audit and quota extension form](https://support.google.com/youtube/contact/yt_api_form) once,
