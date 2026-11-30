@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quantum Core Solutions Videos: architecture and user flow</title>
+<style>
+  :root { --navy:#ffffff; --panel:#f4f8fc; --border:#c9d6e6; --cyan:#1e88e5; --orange:#f08400; --text:#0b1f3a; --muted:#4a5d78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; font-family: "Segoe UI", system-ui, sans-serif; }
+  .sheet { width: 1600px; padding: 40px 56px 56px; background: var(--navy); color: var(--text); margin-bottom: 24px; }
+  .brand { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--cyan); padding-bottom: 18px; margin-bottom: 28px; }
+  .brand img { height: 72px; }
+  .brand span { color: var(--muted); font-size: 15px; }
+  h1 { margin: 0 0 6px; font-size: 34px; }
+  .sub { margin: 0 0 36px; color: var(--muted); font-size: 18px; }
+  .row { display: flex; align-items: stretch; gap: 0; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+  .row > .zone { flex: 1 1 0; min-width: 0; } .box h3, .box p { overflow-wrap: anywhere; } .zone { border: 2px dashed var(--border); border-radius: 18px; padding: 22px; position: relative; }
+  .zone > .label { position: absolute; top: -14px; left: 20px; background: var(--navy); padding: 0 10px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .box { background: var(--panel); border: 2px solid var(--cyan); border-radius: 14px; padding: 14px 18px; }
+  .box.orange { border-color: var(--orange); } .step .n { color: #ffffff; }
+  .box h3 { margin: 0 0 6px; font-size: 19px; }
+  .box p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .box code { color: var(--cyan); font-size: 14px; }
+  .arrow { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 104px; max-width: 104px; color: var(--muted); font-size: 13px; text-align: center; padding: 0 6px; }
+  .arrow .line { width: 100%; height: 3px; background: var(--cyan); position: relative; margin: 8px 0; }
+  .arrow .line::after { content: ""; position: absolute; right: -2px; top: -7px; border-left: 14px solid var(--cyan); border-top: 8.5px solid transparent; border-bottom: 8.5px solid transparent; }
+  .note { margin-top: 30px; display: flex; gap: 18px; }
+  .note .box { flex: 1; border-color: var(--border); }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 40px; }
+  .step { position: relative; }
+  .step .n { display: inline-flex; width: 34px; height: 34px; border-radius: 50%; background: var(--cyan); color: var(--navy); font-weight: 800; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .step.orange .n { background: var(--orange); }
+  .step:not(:nth-child(5n))::after { content: "→"; position: absolute; right: -32px; top: 50%; color: var(--cyan); font-size: 28px; transform: translateY(-50%); }
+  .who { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--orange); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<section class="sheet" id="architecture">
+  <div class="brand"><img src="qcs-logo-light.png" alt="Quantum Core Solutions"><span>YouTube API Services audit · Google Cloud project 108070661519 · November 2026</span></div>
+  <h1>Quantum Core Solutions Videos: architecture</h1>
+  <p class="sub">An internal tool that publishes the company's own videos to its own YouTube channel (@quantumcoresolutions). Google Cloud project 108070661519.</p>
+
+  <div class="row">
+    <div class="zone col">
+      <span class="label">Owner's computer</span>
+      <div class="box"><h3>Video sources</h3><p>Storyboard, narration text, recorder scenes and <code>video.json</code> (title, description, tags) per video.</p></div>
+      <div class="box"><h3>Production scripts</h3><p>Narrate, record a local test copy of the site with fake data, assemble the MP4.</p></div>
+      <div class="box orange"><h3>One-time OAuth sign-in</h3><p>Desktop OAuth client. The channel owner picks the channel and grants <code>youtube.upload</code> and <code>youtube.force-ssl</code>.</p></div>
+    </div>
+
+    <div class="arrow"><span>pull request</span><div class="line"></div><span>MP4 on a release</span></div>
+
+    <div class="zone col">
+      <span class="label">GitHub</span>
+      <div class="box"><h3>Repository</h3><p><code>JackTelford/ QuantumSolutions.Videos</code>. Metadata only: no video files are committed.</p></div>
+      <div class="box"><h3>Release <code>&lt;slug&gt;/vN</code></h3><p>Holds the MP4. Publishing the release starts the upload.</p></div>
+      <div class="box orange"><h3>Encrypted secrets</h3><p>OAuth client id and secret, and the channel's refresh token.</p></div>
+    </div>
+
+    <div class="arrow"><span>GitHub Actions</span><div class="line"></div><span>HTTPS, OAuth 2.0</span></div>
+
+    <div class="zone col">
+      <span class="label">Publish workflow</span>
+      <div class="box"><h3>Channel check</h3><p><code>channels.list (mine)</code>: stops unless the token belongs to channel UCMbF2spAFDaG0VGWbN69naQ.</p></div>
+      <div class="box"><h3>Upload and metadata</h3><p><code>videos.insert</code>, <code>captions.insert</code>, <code>thumbnails.set</code>, <code>playlists</code>, <code>playlistItems</code>, <code>videos.update</code>.</p></div>
+      <div class="box"><h3>Record the id</h3><p>Commits the YouTube video id back to the repository.</p></div>
+    </div>
+
+    <div class="arrow"><span>YouTube Data API v3</span><div class="line"></div><span></span></div>
+
+    <div class="zone col">
+      <span class="label">Google / YouTube</span>
+      <div class="box"><h3>YouTube channel</h3><p><code>@quantumcoresolutions</code>: the company's own channel. The tool acts on no other channel or user.</p></div>
+      <div class="box"><h3>Company website</h3><p><code>quantumcoresolutions.net/ai</code> embeds published videos with the <code>youtube-nocookie.com</code> player.</p></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <div class="box"><h3>No end-user data</h3><p>The tool reads and writes only the company channel's own videos, captions, thumbnails and playlists. It collects no data about viewers or other YouTube users.</p></div>
+    <div class="box"><h3>Token storage</h3><p>The refresh token is kept on the owner's computer (outside the repository) and as an encrypted GitHub Actions secret. It is never logged or committed.</p></div>
+    <div class="box"><h3>Revocation</h3><p>The owner can revoke access at any time at myaccount.google.com/permissions; the workflows then stop until the owner signs in again.</p></div>
+  </div>
+</section>
+
+<section class="sheet" id="userflow">
+  <div class="brand"><img src="qcs-logo-light.png" alt="Quantum Core Solutions"><span>YouTube API Services audit · Google Cloud project 108070661519 · November 2026</span></div>
+  <h1>Quantum Core Solutions Videos: user flow</h1>
+  <p class="sub">The only user is the channel owner (an employee of Quantum Core Solutions). There is no public sign-up or external user.</p>
+
+  <div class="steps">
+    <div class="step orange"><span class="n">1</span><div class="who">Owner, once</div><div class="box orange"><h3>Authorize</h3><p>Runs <code>youtube.py auth</code>, signs in with Google, picks the Quantum-Core-Solutions channel, allows the two scopes.</p></div></div>
+    <div class="step"><span class="n">2</span><div class="who">Owner</div><div class="box"><h3>Make the video</h3><p>Writes the storyboard and <code>video.json</code>, records a test site with fake data, assembles the MP4.</p></div></div>
+    <div class="step"><span class="n">3</span><div class="who">Owner + GitHub</div><div class="box"><h3>Review</h3><p>Opens a pull request with the video's folder. The Validate workflow checks it, then it is merged.</p></div></div>
+    <div class="step"><span class="n">4</span><div class="who">Owner</div><div class="box"><h3>Draft release</h3><p><code>youtube.py release</code> attaches the MP4 to a draft release. The owner watches it there.</p></div></div>
+    <div class="step orange"><span class="n">5</span><div class="who">Owner</div><div class="box orange"><h3>Publish</h3><p>The owner publishes the release: the explicit go-ahead to upload.</p></div></div>
+    <div class="step"><span class="n">6</span><div class="who">Workflow</div><div class="box"><h3>Verify channel</h3><p>Refreshes the token and checks it acts for the company channel; stops otherwise.</p></div></div>
+    <div class="step"><span class="n">7</span><div class="who">Workflow</div><div class="box"><h3>Upload</h3><p>Uploads the video (unlisted or private by default) with title, description, chapters, captions, thumbnail, playlists.</p></div></div>
+    <div class="step"><span class="n">8</span><div class="who">Workflow</div><div class="box"><h3>Record</h3><p>Commits the YouTube id to the repository and links it in the release notes.</p></div></div>
+    <div class="step"><span class="n">9</span><div class="who">Owner + workflow</div><div class="box"><h3>Keep in sync</h3><p>Later edits to <code>video.json</code> update the title, description and tags through <code>videos.update</code>.</p></div></div>
+    <div class="step orange"><span class="n">10</span><div class="who">Owner</div><div class="box orange"><h3>Embed or revoke</h3><p>Embeds the video on quantumcoresolutions.net/ai; can revoke the tool's access at any time.</p></div></div>
+  </div>
+</section>
+
+</body>
+</html>
