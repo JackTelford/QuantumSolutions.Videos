@@ -1,0 +1,764 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>OAuth flow and upload evidence</title><style>
+@page { size: Letter; margin: 0.45in 0.4in; }
+body{margin:0;background:#fff;font-family:"Segoe UI",system-ui,sans-serif;color:#0b1f3a}
+.doc{width:1000px;padding:24px 40px}
+.brand{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e88e5;padding-bottom:14px;margin-bottom:22px}
+.brand img{height:60px}.brand span{color:#4a5d78;font-size:13px}
+h1{font-size:28px;margin:0 0 8px}h2{font-size:19px;margin:0 0 6px;border-left:4px solid #f08400;padding-left:10px}
+p,li{font-size:15px;line-height:1.55;color:#22344f}code{font-family:Consolas,monospace;color:#1565c0;font-size:13px}
+figure{margin:0 0 26px;page-break-inside:avoid}figure img{width:100%;border:1px solid #c9d6e6;border-radius:6px;margin-top:6px}
+.page{page-break-before:always}
+pre{font-family:Consolas,monospace;font-size:9.5px;line-height:1.35;white-space:pre-wrap;word-break:break-word;background:#f4f8fc;border:1px solid #c9d6e6;border-radius:6px;padding:12px;color:#0b1f3a}
+</style></head><body><div class="doc"><div class="brand"><img src="qcs-logo-light.png" alt="Quantum Core Solutions"><span>YouTube API Services audit · Project 108070661519 · Conditional evidence</span></div>
+<h1>Quantum Core Solutions Videos: OAuth flow and upload evidence</h1>
+<p>Evidence for <b>Project #1 (108070661519)</b>: (a) OAuth flow screenshots, the consent screen, scopes and revocation; (b) the upload interface for the <i>Video Uploading &amp; Account Management</i> and <i>Internal Company Tool</i> use cases; and the <b>complete, working upload script</b> (section 6), which is also public at https://github.com/JackTelford/QuantumSolutions.Videos/blob/main/tools/youtube/youtube.py. The tool is internal: it acts only on the company's own channel, @quantumcoresolutions, and accesses no viewer or other user data.</p>
+<figure><h2>1. OAuth flow: choosing the channel</h2><p>The channel owner runs <code>python tools/youtube/youtube.py auth</code>. Google's consent flow for the <b>Quantum Core Solutions Videos</b> app opens, and the owner picks the <b>Quantum-Core-Solutions</b> Brand Account (the company's YouTube channel).</p><img src="oauth-1-choose-account.png" alt="1. OAuth flow: choosing the channel"></figure>
+<figure><h2>2. OAuth scopes requested</h2><p>The app requests only two scopes: <code>youtube.upload</code> (upload the company's videos) and <code>youtube.force-ssl</code> (update their titles, descriptions, captions, thumbnails and playlists).</p><img src="oauth-2-scopes.png" alt="2. OAuth scopes requested"></figure>
+<figure><h2>3. Consent screen configuration</h2><p>External user type, in production. The tool's only user is the channel owner.</p><img src="oauth-3-audience.png" alt="3. Consent screen configuration"></figure>
+<figure><h2>4. Revocation</h2><p>The Brand Account's linked-apps page lists the app with both YouTube permissions; <b>Delete all</b> revokes its access at any time. The privacy policy (quantumcoresolutions.net/ai/privacy-policy-page) points to this.</p><img src="oauth-4-revocation.png" alt="4. Revocation"></figure>
+<figure><h2>5. Upload interface: the Publish video workflow</h2><p>Publishing a GitHub release of a video starts this workflow. It checks that the token acts for channel UCMbF2spAFDaG0VGWbN69naQ, uploads the release's MP4 with its metadata, captions, thumbnail and playlists, and records the YouTube id in the repository. This run published a test video end to end (since deleted).</p><img src="upload-1-workflow-run.png" alt="5. Upload interface: the Publish video workflow"></figure>
+<div class="page"><h2>6. The complete upload script: tools/youtube/youtube.py</h2><p>Commands: <code>auth</code>, <code>channel</code>, <code>release</code>, <code>publish</code>, <code>update</code>, <code>chapters</code>, <code>description</code>, <code>embed</code>, <code>index</code>. <code>publish</code> calls <code>videos.insert</code>, <code>captions.insert</code>, <code>thumbnails.set</code>, <code>playlists</code> and <code>playlistItems</code>; every write first checks the channel with <code>channels.list</code>.</p><pre>&quot;&quot;&quot;Publishes the videos of this repository to the Quantum Core Solutions YouTube channel
+(https://www.youtube.com/@quantumcoresolutions), and keeps them in step with video.json.
+
+Each video lives in videos/&lt;slug&gt;/ with a video.json that holds what YouTube shows: the title, the description,
+tags, chapters, links and playlists. This tool turns that into a YouTube upload or update, and records the video&#x27;s
+YouTube id back into video.json and the README index. The MP4 is never committed: it is attached to a GitHub release
+(see `release`), and publishing the release sends it to YouTube through the publish-video workflow.
+
+Commands:
+  python tools/youtube/youtube.py auth [--no-browser]          sign in once, in a browser, and keep the token
+  python tools/youtube/youtube.py channel                      print the channel the credentials upload to
+  python tools/youtube/youtube.py release &lt;slug&gt; --file &lt;mp4&gt;  create the draft GitHub release of the next version
+  python tools/youtube/youtube.py publish &lt;slug&gt; --file &lt;mp4&gt;  upload with metadata, captions, thumbnail, playlists
+         [--version vN] [--captions &lt;srt&gt;] [--thumbnail &lt;jpg&gt;] [--privacy private|unlisted|public] [--keep-previous]
+  python tools/youtube/youtube.py update &lt;slug&gt;... | --all     push video.json&#x27;s title, description, tags to YouTube,
+                                                               add the video to the playlists it is missing from, and
+                                                               set its thumbnail when youtube.thumbnailPending is true
+  python tools/youtube/youtube.py chapters &lt;slug&gt; --build &lt;dir&gt; compute chapter times from an assembled build
+  python tools/youtube/youtube.py description &lt;slug&gt;           print the description exactly as YouTube gets it
+  python tools/youtube/youtube.py embed &lt;slug&gt; [--start s] [--end s]  print the iframe that embeds the video on a page
+  python tools/youtube/youtube.py index                        rewrite the video table in README.md
+
+Authentication (see tools/youtube/README.md):
+  Locally, `auth` runs the OAuth flow with the client in YOUTUBE_CLIENT_SECRETS (default: tools/youtube/client_secret.json,
+  which is git-ignored) and stores the token in ~/.quantumsolutions-videos/youtube-token.json, outside the repository.
+  In CI, YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN are used instead.
+
+  Every command that writes to YouTube first checks that the credentials belong to the Quantum Core Solutions channel
+  (CHANNEL_ID below, or YOUTUBE_CHANNEL_ID), so a token for another channel, such as a personal one, never uploads.
+&quot;&quot;&quot;
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+VIDEOS = ROOT / &quot;videos&quot;
+README = ROOT / &quot;README.md&quot;
+TOKEN = Path(os.environ.get(&quot;YOUTUBE_TOKEN&quot;) or Path.home() / &quot;.quantumsolutions-videos&quot; / &quot;youtube-token.json&quot;)
+CLIENT_SECRETS = Path(os.environ.get(&quot;YOUTUBE_CLIENT_SECRETS&quot;) or Path(__file__).with_name(&quot;client_secret.json&quot;))
+SCOPES = [&quot;https://www.googleapis.com/auth/youtube.upload&quot;, &quot;https://www.googleapis.com/auth/youtube.force-ssl&quot;]
+INDEX_START, INDEX_END = &quot;&lt;!-- videos:start --&gt;&quot;, &quot;&lt;!-- videos:end --&gt;&quot;
+
+# The Quantum Core Solutions channel (@quantumcoresolutions): uploads go here and nowhere else.
+CHANNEL_ID = os.environ.get(&quot;YOUTUBE_CHANNEL_ID&quot;) or &quot;UCMbF2spAFDaG0VGWbN69naQ&quot;
+CHANNEL_URL = &quot;https://www.youtube.com/@quantumcoresolutions&quot;
+
+
+# ----- video.json -----
+
+def load(slug):
+    path = VIDEOS / slug / &quot;video.json&quot;
+    if not path.exists():
+        raise SystemExit(f&quot;No video named &#x27;{slug}&#x27;: {path} does not exist.&quot;)
+    return json.loads(path.read_text(encoding=&quot;utf-8&quot;))
+
+
+def save(slug, video):
+    path = VIDEOS / slug / &quot;video.json&quot;
+    path.write_text(json.dumps(video, indent=2, ensure_ascii=False) + &quot;\n&quot;, encoding=&quot;utf-8&quot;, newline=&quot;\n&quot;)
+
+
+def slugs():
+    return sorted(path.parent.name for path in VIDEOS.glob(&quot;*/video.json&quot;))
+
+
+def output_name(slug):
+    storyboard = VIDEOS / slug / &quot;storyboard.json&quot;
+    return json.loads(storyboard.read_text(encoding=&quot;utf-8&quot;)).get(&quot;output&quot;, slug) if storyboard.exists() else slug
+
+
+def default_file(slug, name):
+    path = VIDEOS / slug / name
+    return str(path) if path.exists() else None
+
+
+def to_seconds(stamp):
+    seconds = 0
+    for part in stamp.split(&quot;:&quot;):
+        seconds = seconds * 60 + int(part)
+    return seconds
+
+
+def check_chapters(video):
+    &quot;&quot;&quot;YouTube shows a video&#x27;s chapters only when there are at least three, the first at 0:00, and each is at least
+    10 seconds long; otherwise it silently shows none.&quot;&quot;&quot;
+    chapters = video[&quot;chapters&quot;]
+    times = [to_seconds(chapter[&quot;time&quot;]) for chapter in chapters]
+
+    if len(chapters) &lt; 3 or times[0] != 0:
+        raise SystemExit(&quot;YouTube needs at least three chapters, the first at 0:00.&quot;)
+
+    if video.get(&quot;length&quot;):
+        times.append(to_seconds(video[&quot;length&quot;]))
+
+    short = [chapters[i][&quot;title&quot;] for i in range(len(times) - 1) if times[i + 1] - times[i] &lt; 10]
+
+    if short:
+        raise SystemExit(f&quot;YouTube shows no chapters when one is shorter than 10 seconds: {&#x27;, &#x27;.join(short)}. Merge it into the chapter before it.&quot;)
+
+
+def description(video):
+    &quot;&quot;&quot;The description YouTube shows: the text, then the chapters, the links and the hashtags.&quot;&quot;&quot;
+    parts = [video[&quot;description&quot;].strip()]
+
+    if video.get(&quot;chapters&quot;):
+        check_chapters(video)
+        parts.append(&quot;Chapters:\n&quot; + &quot;\n&quot;.join(f&#x27;{c[&quot;time&quot;]} {c[&quot;title&quot;]}&#x27; for c in video[&quot;chapters&quot;]))
+
+    if video.get(&quot;links&quot;):
+        parts.append(&quot;\n&quot;.join(f&#x27;{link[&quot;label&quot;]}: {link[&quot;url&quot;]}&#x27; for link in video[&quot;links&quot;]))
+
+    if video.get(&quot;hashtags&quot;):
+        parts.append(&quot; &quot;.join(&quot;#&quot; + tag for tag in video[&quot;hashtags&quot;]))
+
+    text = &quot;\n\n&quot;.join(parts)
+
+    if len(text) &gt; 5000:
+        raise SystemExit(f&quot;The description is {len(text)} characters; YouTube allows 5000.&quot;)
+
+    return text
+
+
+def snippet(video):
+    if len(video[&quot;title&quot;]) &gt; 100:
+        raise SystemExit(f&#x27;The title is {len(video[&quot;title&quot;])} characters; YouTube allows 100.&#x27;)
+
+    return {
+        &quot;title&quot;: video[&quot;title&quot;],
+        &quot;description&quot;: description(video),
+        &quot;tags&quot;: video.get(&quot;tags&quot;, []),
+        &quot;categoryId&quot;: video.get(&quot;categoryId&quot;, &quot;28&quot;),
+        &quot;defaultLanguage&quot;: &quot;en&quot;,
+        &quot;defaultAudioLanguage&quot;: &quot;en&quot;,
+    }
+
+
+def github_output(**values):
+    if os.environ.get(&quot;GITHUB_OUTPUT&quot;):
+        with open(os.environ[&quot;GITHUB_OUTPUT&quot;], &quot;a&quot;, encoding=&quot;utf-8&quot;) as outputs:
+            for key, value in values.items():
+                outputs.write(f&quot;{key}={value}\n&quot;)
+
+
+# ----- YouTube -----
+
+def credentials(interactive=False, open_browser=True):
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+
+    if os.environ.get(&quot;YOUTUBE_REFRESH_TOKEN&quot;):
+        creds = Credentials(
+            None,
+            refresh_token=os.environ[&quot;YOUTUBE_REFRESH_TOKEN&quot;],
+            client_id=os.environ[&quot;YOUTUBE_CLIENT_ID&quot;],
+            client_secret=os.environ[&quot;YOUTUBE_CLIENT_SECRET&quot;],
+            token_uri=&quot;https://oauth2.googleapis.com/token&quot;,
+            scopes=SCOPES,
+        )
+        creds.refresh(Request())
+        return creds
+
+    creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES) if TOKEN.exists() else None
+
+    if creds and creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+    elif not creds or not creds.valid:
+        if not interactive:
+            raise SystemExit(&quot;Not signed in to YouTube: run `python tools/youtube/youtube.py auth` first.&quot;)
+        from google_auth_oauthlib.flow import InstalledAppFlow
+
+        if not CLIENT_SECRETS.exists():
+            raise SystemExit(f&quot;No OAuth client at {CLIENT_SECRETS}. See tools/youtube/README.md.&quot;)
+        # prompt=consent makes Google return a refresh token even when the app was allowed before.
+        creds = InstalledAppFlow.from_client_secrets_file(str(CLIENT_SECRETS), SCOPES).run_local_server(
+            port=0,
+            open_browser=open_browser,
+            prompt=&quot;consent&quot;,
+            authorization_prompt_message=&quot;Open this URL in a browser, sign in, and choose the Quantum Core Solutions channel:\n{url}\n&quot;,
+        )
+
+    TOKEN.parent.mkdir(parents=True, exist_ok=True)
+    TOKEN.write_text(creds.to_json(), encoding=&quot;utf-8&quot;)
+    return creds
+
+
+def authorized_channel(youtube):
+    &quot;&quot;&quot;The (id, title) of the channel the credentials act for.&quot;&quot;&quot;
+    response = youtube.channels().list(part=&quot;snippet&quot;, mine=True).execute()
+    if not response.get(&quot;items&quot;):
+        return None, &quot;(no channel)&quot;
+    item = response[&quot;items&quot;][0]
+    return item[&quot;id&quot;], item[&quot;snippet&quot;][&quot;title&quot;]
+
+
+def check_channel(youtube):
+    &quot;&quot;&quot;Stops before anything is written to YouTube when the credentials belong to another channel.&quot;&quot;&quot;
+    channel_id, title = authorized_channel(youtube)
+    if channel_id != CHANNEL_ID:
+        raise SystemExit(
+            f&quot;These credentials act for the channel &#x27;{title}&#x27; ({channel_id}), not Quantum Core Solutions ({CHANNEL_ID}). &quot;
+            &quot;Run `python tools/youtube/youtube.py auth` again and choose the Quantum Core Solutions channel.&quot;
+        )
+    return youtube
+
+
+def service():
+    from googleapiclient.discovery import build
+
+    return check_channel(build(&quot;youtube&quot;, &quot;v3&quot;, credentials=credentials(), cache_discovery=False))
+
+
+def playlist_ids(youtube, titles):
+    &quot;&quot;&quot;Finds the channel&#x27;s playlists by title, and creates the ones that don&#x27;t exist yet.&quot;&quot;&quot;
+    if not titles:
+        return []
+
+    existing, page = {}, None
+    while True:
+        response = youtube.playlists().list(part=&quot;snippet&quot;, mine=True, maxResults=50, pageToken=page).execute()
+        existing.update({item[&quot;snippet&quot;][&quot;title&quot;]: item[&quot;id&quot;] for item in response.get(&quot;items&quot;, [])})
+        page = response.get(&quot;nextPageToken&quot;)
+        if not page:
+            break
+
+    ids = []
+    for title in titles:
+        if title not in existing:
+            created = execute(youtube.playlists().insert(
+                part=&quot;snippet,status&quot;,
+                body={&quot;snippet&quot;: {&quot;title&quot;: title, &quot;defaultLanguage&quot;: &quot;en&quot;}, &quot;status&quot;: {&quot;privacyStatus&quot;: &quot;unlisted&quot;}},
+            ))
+            existing[title] = created[&quot;id&quot;]
+            print(f&quot;  created the playlist {title}&quot;)
+        ids.append(existing[title])
+
+    return ids
+
+
+def execute(request, tries=5):
+    &quot;&quot;&quot;Runs a YouTube API request, and tries again when YouTube is briefly unavailable: a playlist that was just
+    created, for example, can refuse a video for a few seconds with 409 SERVICE_UNAVAILABLE.&quot;&quot;&quot;
+    from googleapiclient.errors import HttpError
+
+    for attempt in range(1, tries + 1):
+        try:
+            return request.execute()
+        except HttpError as error:
+            if attempt == tries or not (error.resp.status == 409 or error.resp.status &gt;= 500):
+                raise
+            print(f&quot;  YouTube answered {error.resp.status}, trying again in {10 * attempt} seconds&quot;)
+            time.sleep(10 * attempt)
+
+
+def set_thumbnail(youtube, video_id, thumbnail):
+    &quot;&quot;&quot;Sets a video&#x27;s custom thumbnail, and says whether YouTube took it.&quot;&quot;&quot;
+    from googleapiclient.http import MediaFileUpload
+
+    try:
+        youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(thumbnail)).execute()
+        print(f&quot;  thumbnail: {Path(thumbnail).name}&quot;)
+        return True
+    except Exception as error:  # Custom thumbnails need a channel that is allowed to use them.
+        print(f&quot;  thumbnail not set: {error}&quot;)
+        return False
+
+
+def add_to_playlists(youtube, video_id, titles, check=False):
+    &quot;&quot;&quot;Adds a video to the playlists of video.json. With check, the playlists that already hold it are skipped: YouTube
+    accepts the same video twice in a playlist.&quot;&quot;&quot;
+    for title, playlist_id in zip(titles, playlist_ids(youtube, titles)):
+        if check and youtube.playlistItems().list(part=&quot;id&quot;, playlistId=playlist_id, videoId=video_id).execute().get(&quot;items&quot;):
+            continue
+        execute(youtube.playlistItems().insert(
+            part=&quot;snippet&quot;,
+            body={&quot;snippet&quot;: {&quot;playlistId&quot;: playlist_id, &quot;resourceId&quot;: {&quot;kind&quot;: &quot;youtube#video&quot;, &quot;videoId&quot;: video_id}}},
+        ))
+        if check:
+            print(f&quot;  added to the playlist {title}&quot;)
+
+
+# ----- Commands -----
+
+def cmd_auth(args):
+    creds = credentials(interactive=True, open_browser=not args.no_browser)
+    from googleapiclient.discovery import build
+
+    channel_id, title = authorized_channel(build(&quot;youtube&quot;, &quot;v3&quot;, credentials=creds, cache_discovery=False))
+
+    if channel_id != CHANNEL_ID:
+        TOKEN.unlink(missing_ok=True)
+        raise SystemExit(
+            f&quot;Signed in to the channel &#x27;{title}&#x27; ({channel_id}), not Quantum Core Solutions ({CHANNEL_ID}). &quot;
+            &quot;The token was deleted: run `auth` again and choose the Quantum Core Solutions channel in Google&#x27;s account picker.&quot;
+        )
+
+    print(f&quot;Signed in. Uploads go to the channel: {title} ({channel_id})&quot;)
+    print(f&quot;Token saved to {TOKEN}. For GitHub, store its refresh_token as the YOUTUBE_REFRESH_TOKEN secret (SETUP.md).&quot;)
+
+
+def cmd_channel(args):
+    &quot;&quot;&quot;Prints the channel the current credentials act for, and whether it is the expected one.&quot;&quot;&quot;
+    from googleapiclient.discovery import build
+
+    channel_id, title = authorized_channel(build(&quot;youtube&quot;, &quot;v3&quot;, credentials=credentials(), cache_discovery=False))
+    expected = &quot;expected&quot; if channel_id == CHANNEL_ID else f&quot;NOT the expected channel {CHANNEL_ID}&quot;
+    print(f&quot;{title} ({channel_id}): {expected}&quot;)
+    if channel_id != CHANNEL_ID:
+        raise SystemExit(1)
+
+
+def cmd_publish(args):
+    &quot;&quot;&quot;Uploads a video with everything YouTube takes from video.json: the metadata, the status, the captions, the
+    thumbnail and the playlists. Publishing a new version of a video that is already on YouTube uploads a new video
+    (YouTube can&#x27;t replace a video&#x27;s file) and makes the previous one unlisted, so its links keep working.&quot;&quot;&quot;
+    from googleapiclient.http import MediaFileUpload
+
+    video = load(args.slug)
+    previous = video.get(&quot;youtube&quot;) or {}
+
+    if previous.get(&quot;id&quot;) and not args.version and not args.force:
+        raise SystemExit(f&#x27;{args.slug} is already on YouTube ({previous[&quot;url&quot;]}). Pass --version vN to publish a new version, or use `update` for metadata.&#x27;)
+
+    version = args.version or &quot;v1&quot;
+    captions = args.captions or default_file(args.slug, f&quot;{output_name(args.slug)}.srt&quot;)
+    thumbnail = args.thumbnail or default_file(args.slug, &quot;thumbnail.jpg&quot;)
+    status = {
+        &quot;privacyStatus&quot;: args.privacy or video.get(&quot;privacyStatus&quot;, &quot;unlisted&quot;),
+        &quot;selfDeclaredMadeForKids&quot;: False,
+        &quot;containsSyntheticMedia&quot;: True,
+        &quot;embeddable&quot;: True,
+        &quot;license&quot;: video.get(&quot;license&quot;, &quot;youtube&quot;),
+    }
+
+    # A scheduled video is uploaded private, and YouTube makes it public by itself at publishAt.
+    if video.get(&quot;publishAt&quot;) and not args.privacy:
+        status[&quot;privacyStatus&quot;] = &quot;private&quot;
+        status[&quot;publishAt&quot;] = video[&quot;publishAt&quot;]
+
+    youtube = service()
+    request = youtube.videos().insert(
+        part=&quot;snippet,status&quot;,
+        body={&quot;snippet&quot;: snippet(video), &quot;status&quot;: status},
+        media_body=MediaFileUpload(args.file, chunksize=8 * 1024 * 1024, resumable=True),
+    )
+
+    response = None
+    while response is None:
+        progress, response = request.next_chunk()
+        if progress:
+            print(f&quot;  uploaded {int(progress.progress() * 100)}%&quot;)
+
+    video_id = response[&quot;id&quot;]
+    url = f&quot;https://youtu.be/{video_id}&quot;
+    print(f&quot;Uploaded {args.slug} {version}: {url}&quot;)
+
+    # Record the id at once: when a later call fails, the workflow still commits it, so a rerun never uploads the
+    # video a second time. `update` then adds the playlists and the thumbnail that are missing.
+    history = previous.get(&quot;history&quot;, [])
+
+    if previous.get(&quot;id&quot;):
+        history.append({&quot;version&quot;: previous.get(&quot;version&quot;, &quot;v1&quot;), &quot;id&quot;: previous[&quot;id&quot;], &quot;url&quot;: previous[&quot;url&quot;]})
+
+    video[&quot;youtube&quot;] = {&quot;id&quot;: video_id, &quot;url&quot;: url, &quot;version&quot;: version}
+
+    if thumbnail:
+        video[&quot;youtube&quot;][&quot;thumbnailPending&quot;] = True
+
+    if history:
+        video[&quot;youtube&quot;][&quot;history&quot;] = history
+
+    save(args.slug, video)
+    cmd_index(args)
+    github_output(id=video_id, url=url, version=version)
+
+    if captions:
+        youtube.captions().insert(
+            part=&quot;snippet&quot;,
+            body={&quot;snippet&quot;: {&quot;videoId&quot;: video_id, &quot;language&quot;: &quot;en&quot;, &quot;name&quot;: &quot;English&quot;, &quot;isDraft&quot;: False}},
+            media_body=MediaFileUpload(captions, mimetype=&quot;application/octet-stream&quot;),
+        ).execute()
+        print(f&quot;  captions: {Path(captions).name}&quot;)
+
+    # YouTube refuses a custom thumbnail until the channel is verified by phone, and sometimes once (403 forbidden):
+    # `update` tries again while thumbnailPending is set.
+    if thumbnail and set_thumbnail(youtube, video_id, thumbnail):
+        del video[&quot;youtube&quot;][&quot;thumbnailPending&quot;]
+        save(args.slug, video)
+
+    add_to_playlists(youtube, video_id, video.get(&quot;playlists&quot;, []))
+
+    if video.get(&quot;playlists&quot;):
+        print(f&#x27;  playlists: {&quot;, &quot;.join(video[&quot;playlists&quot;])}&#x27;)
+
+    if previous.get(&quot;id&quot;) and not args.keep_previous:
+        youtube.videos().update(part=&quot;status&quot;, body={&quot;id&quot;: previous[&quot;id&quot;], &quot;status&quot;: {&quot;privacyStatus&quot;: &quot;unlisted&quot;}}).execute()
+        print(f&#x27;  previous version {previous[&quot;id&quot;]} is now unlisted&#x27;)
+
+
+def cmd_release(args):
+    &quot;&quot;&quot;Creates the draft GitHub release of a video&#x27;s next version, with the MP4 attached. Publishing the draft on
+    GitHub is what sends the video to YouTube, through the publish-video workflow.&quot;&quot;&quot;
+    video = load(args.slug)
+    listed = subprocess.run(
+        [&quot;gh&quot;, &quot;release&quot;, &quot;list&quot;, &quot;--limit&quot;, &quot;500&quot;, &quot;--json&quot;, &quot;tagName&quot;, &quot;--jq&quot;, &quot;.[].tagName&quot;],
+        capture_output=True, text=True, cwd=ROOT,
+    ).stdout.split()
+    local = subprocess.run([&quot;git&quot;, &quot;tag&quot;, &quot;--list&quot;, f&quot;{args.slug}/v*&quot;], capture_output=True, text=True, cwd=ROOT).stdout.split()
+    numbers = [
+        int(tag.rsplit(&quot;/v&quot;, 1)[1])
+        for tag in set(listed) | set(local)
+        if tag.startswith(f&quot;{args.slug}/v&quot;) and tag.rsplit(&quot;/v&quot;, 1)[1].isdigit()
+    ]
+    tag = f&quot;{args.slug}/v{max(numbers, default=0) + 1}&quot;
+    title = video[&quot;title&quot;].split(&quot; | &quot;)[0]
+    notes = (
+        f&quot;{title}\n\n&quot;
+        f&quot;Publishing this release uploads the attached video to the Quantum Core Solutions YouTube channel with the &quot;
+        f&quot;metadata in `videos/{args.slug}/video.json`, and records its YouTube id in this repository.&quot;
+    )
+    command = [
+        &quot;gh&quot;, &quot;release&quot;, &quot;create&quot;, tag, args.file,
+        &quot;--draft&quot;, &quot;--target&quot;, args.target,
+        &quot;--title&quot;, f&quot;{title} ({tag.rsplit(&#x27;/&#x27;, 1)[1]})&quot;,
+        &quot;--notes&quot;, notes,
+    ]
+
+    if args.dry_run:
+        print(&quot; &quot;.join(f&#x27;&quot;{part}&quot;&#x27; if &quot; &quot; in part else part for part in command))
+        return
+
+    subprocess.run(command, check=True, cwd=ROOT)
+    print(f&quot;Draft release {tag} created. Watch the video on its release page, then publish the release to send it to YouTube.&quot;)
+
+
+def cmd_update(args):
+    youtube = service()
+    targets = slugs() if args.all else args.slugs
+
+    for slug in targets:
+        video = load(slug)
+        video_id = video.get(&quot;youtube&quot;, {}).get(&quot;id&quot;)
+
+        if not video_id:
+            print(f&quot;{slug}: not on YouTube yet, skipped&quot;)
+            continue
+
+        youtube.videos().update(part=&quot;snippet&quot;, body={&quot;id&quot;: video_id, &quot;snippet&quot;: snippet(video)}).execute()
+        print(f&quot;{slug}: updated https://youtu.be/{video_id}&quot;)
+        # A publish that failed after the upload can leave the video out of its playlists.
+        add_to_playlists(youtube, video_id, video.get(&quot;playlists&quot;, []), check=True)
+
+        thumbnail = default_file(slug, &quot;thumbnail.jpg&quot;)
+        if video[&quot;youtube&quot;].get(&quot;thumbnailPending&quot;) and thumbnail and set_thumbnail(youtube, video_id, thumbnail):
+            print(&#x27;  the thumbnail is set: remove &quot;thumbnailPending&quot; from video.json&#x27;)
+
+
+def cmd_chapters(args):
+    &quot;&quot;&quot;Reads the assembled segments of a build (build/&lt;clip&gt;.mp4, in storyboard order) and writes the chapter times.&quot;&quot;&quot;
+    import imageio_ffmpeg
+
+    video = load(args.slug)
+    storyboard = json.loads((VIDEOS / args.slug / &quot;storyboard.json&quot;).read_text(encoding=&quot;utf-8&quot;))
+    build = Path(args.build)
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+
+    def length(path):
+        output = subprocess.run([ffmpeg, &quot;-i&quot;, str(path)], capture_output=True, text=True).stderr
+        hours, minutes, seconds = re.search(r&quot;Duration: (\d+):(\d+):([\d.]+)&quot;, output).groups()
+        return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+    def stamp(seconds):
+        seconds = int(seconds)
+        return f&quot;{seconds // 3600}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}&quot; if seconds &gt;= 3600 else f&quot;{seconds // 60}:{seconds % 60:02d}&quot;
+
+    chapters, elapsed = [], 0.0
+
+    for chapter in storyboard[&quot;chapters&quot;]:
+        title = {&quot;00&quot;: &quot;Introduction&quot;, &quot;99&quot;: &quot;Wrap-up&quot;}.get(chapter[&quot;id&quot;], chapter[&quot;title&quot;])
+        chapters.append({&quot;time&quot;: stamp(elapsed), &quot;title&quot;: title})
+
+        if not all(clip[&quot;kind&quot;] == &quot;card&quot; for clip in chapter[&quot;clips&quot;]):
+            elapsed += length(build / f&#x27;card-{chapter[&quot;id&quot;]}.mp4&#x27;)
+
+        for clip in chapter[&quot;clips&quot;]:
+            if clip[&quot;kind&quot;] == &quot;slide&quot;:
+                elapsed += sum(length(build / f&#x27;slide-{step[&quot;id&quot;]}.mp4&#x27;) for step in clip[&quot;steps&quot;])
+            else:
+                elapsed += length(build / f&#x27;{clip[&quot;id&quot;]}.mp4&#x27;)
+
+    master = build / &quot;master.mp4&quot;
+
+    if master.exists() and abs(length(master) - elapsed) &gt; 1:
+        raise SystemExit(f&quot;The segments add up to {elapsed:.1f}s but master.mp4 is {length(master):.1f}s: check the build.&quot;)
+
+    video[&quot;chapters&quot;] = chapters
+    video[&quot;length&quot;] = stamp(elapsed)
+    save(args.slug, video)
+    print(&quot;\n&quot;.join(f&#x27;{c[&quot;time&quot;]} {c[&quot;title&quot;]}&#x27; for c in chapters))
+
+
+def cmd_description(args):
+    print(description(load(args.slug)))
+
+
+EMBED_ALLOW = &quot;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture&quot;
+
+
+def embed_html(video_id, title, start=None, end=None):
+    &quot;&quot;&quot;The iframe for a page of quantumcoresolutions.net: the privacy-enhanced youtube-nocookie.com host, which sets
+    no cookies until the visitor plays the video.&quot;&quot;&quot;
+    query = &quot;&amp;&quot;.join(f&quot;{name}={value}&quot; for name, value in ((&quot;start&quot;, start), (&quot;end&quot;, end)) if value)
+    source = f&quot;https://www.youtube-nocookie.com/embed/{video_id}&quot; + (f&quot;?{query}&quot; if query else &quot;&quot;)
+    return (
+        f&#x27;&lt;iframe width=&quot;560&quot; height=&quot;315&quot; src=&quot;{source}&quot; title=&quot;{title}&quot; frameborder=&quot;0&quot; &#x27;
+        f&#x27;allow=&quot;{EMBED_ALLOW}&quot; allowfullscreen&gt;&lt;/iframe&gt;&#x27;
+    )
+
+
+def cmd_embed(args):
+    &quot;&quot;&quot;Prints the iframe that embeds a published video, to paste in an HTML or Liquid body on the website. --start and
+    --end (whole seconds, from the chapter times) play one chapter of a longer video.&quot;&quot;&quot;
+    video = load(args.slug)
+    video_id = video.get(&quot;youtube&quot;, {}).get(&quot;id&quot;)
+
+    if not video_id:
+        raise SystemExit(f&quot;{args.slug} is not on YouTube yet.&quot;)
+
+    print(embed_html(video_id, args.title or video[&quot;title&quot;].split(&quot; | &quot;)[0], args.start, args.end))
+
+
+def cmd_index(args):
+    rows = [&quot;| Video | Length | YouTube | Source |&quot;, &quot;| --- | --- | --- | --- |&quot;]
+
+    for slug in slugs():
+        video = load(slug)
+        youtube = video.get(&quot;youtube&quot;, {}).get(&quot;url&quot;)
+        source = video.get(&quot;source&quot;, {})
+        pr = (
+            f&#x27;[{source[&quot;repository&quot;]}#{source[&quot;pullRequest&quot;]}](https://github.com/{source[&quot;repository&quot;]}/pull/{source[&quot;pullRequest&quot;]})&#x27;
+            if source.get(&quot;pullRequest&quot;) else source.get(&quot;repository&quot;, &quot;&quot;)
+        )
+        link = f&quot;[{youtube}]({youtube})&quot; if youtube else &quot;not uploaded&quot;
+        rows.append(f&#x27;| [{video[&quot;title&quot;].split(&quot; | &quot;)[0]}](videos/{slug}) | {video.get(&quot;length&quot;, &quot;&quot;)} | {link} | {pr} |&#x27;)
+
+    text = README.read_text(encoding=&quot;utf-8&quot;)
+    start, end = text.index(INDEX_START) + len(INDEX_START), text.index(INDEX_END)
+    README.write_text(text[:start] + &quot;\n&quot; + &quot;\n&quot;.join(rows) + &quot;\n&quot; + text[end:], encoding=&quot;utf-8&quot;, newline=&quot;\n&quot;)
+    print(f&quot;README.md: {len(rows) - 2} videos&quot;)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest=&quot;command&quot;, required=True)
+
+    auth = commands.add_parser(&quot;auth&quot;)
+    auth.add_argument(&quot;--no-browser&quot;, action=&quot;store_true&quot;, help=&quot;print the sign-in URL instead of opening a browser&quot;)
+    auth.set_defaults(run=cmd_auth)
+
+    commands.add_parser(&quot;channel&quot;).set_defaults(run=cmd_channel)
+
+    for name in (&quot;publish&quot;, &quot;upload&quot;):
+        publish = commands.add_parser(name)
+        publish.add_argument(&quot;slug&quot;)
+        publish.add_argument(&quot;--file&quot;, required=True, help=&quot;the MP4 to upload&quot;)
+        publish.add_argument(&quot;--version&quot;, help=&quot;the version being published, such as v2 (from the release tag)&quot;)
+        publish.add_argument(&quot;--captions&quot;, help=&quot;default: videos/&lt;slug&gt;/&lt;output&gt;.srt&quot;)
+        publish.add_argument(&quot;--thumbnail&quot;, help=&quot;default: videos/&lt;slug&gt;/thumbnail.jpg&quot;)
+        publish.add_argument(&quot;--privacy&quot;, choices=[&quot;private&quot;, &quot;unlisted&quot;, &quot;public&quot;], help=&quot;default: video.json&#x27;s privacyStatus, else unlisted&quot;)
+        publish.add_argument(&quot;--keep-previous&quot;, action=&quot;store_true&quot;, help=&quot;leave the previous version as it is&quot;)
+        publish.add_argument(&quot;--force&quot;, action=&quot;store_true&quot;)
+        publish.set_defaults(run=cmd_publish)
+
+    release = commands.add_parser(&quot;release&quot;)
+    release.add_argument(&quot;slug&quot;)
+    release.add_argument(&quot;--file&quot;, required=True, help=&quot;the MP4 to attach&quot;)
+    release.add_argument(&quot;--target&quot;, default=&quot;main&quot;, help=&quot;the commit or branch the tag points to&quot;)
+    release.add_argument(&quot;--dry-run&quot;, action=&quot;store_true&quot;)
+    release.set_defaults(run=cmd_release)
+
+    update = commands.add_parser(&quot;update&quot;)
+    update.add_argument(&quot;slugs&quot;, nargs=&quot;*&quot;)
+    update.add_argument(&quot;--all&quot;, action=&quot;store_true&quot;)
+    update.set_defaults(run=cmd_update)
+
+    chapters = commands.add_parser(&quot;chapters&quot;)
+    chapters.add_argument(&quot;slug&quot;)
+    chapters.add_argument(&quot;--build&quot;, required=True)
+    chapters.set_defaults(run=cmd_chapters)
+
+    describe = commands.add_parser(&quot;description&quot;)
+    describe.add_argument(&quot;slug&quot;)
+    describe.set_defaults(run=cmd_description)
+
+    embed = commands.add_parser(&quot;embed&quot;)
+    embed.add_argument(&quot;slug&quot;)
+    embed.add_argument(&quot;--start&quot;, type=int, help=&quot;the second to start at&quot;)
+    embed.add_argument(&quot;--end&quot;, type=int, help=&quot;the second to stop at&quot;)
+    embed.add_argument(&quot;--title&quot;, help=&quot;the iframe&#x27;s accessible name (default: the video&#x27;s title)&quot;)
+    embed.set_defaults(run=cmd_embed)
+
+    commands.add_parser(&quot;index&quot;).set_defaults(run=cmd_index)
+
+    args = parser.parse_args()
+    args.run(args)
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())
+</pre></div>
+<div class="page"><h2>7. The workflow that runs it: .github/workflows/publish-video.yml</h2><pre>name: Publish video
+
+# Publishing a release tagged &lt;slug&gt;/v&lt;N&gt; (created as a draft by `youtube.py release`) sends its MP4 to the
+# Quantum Core Solutions YouTube channel with everything in videos/&lt;slug&gt;/video.json, then records the YouTube id in
+# videos/&lt;slug&gt;/video.json and the README index on main, and adds the YouTube link to the release notes.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: &#x27;The release tag to publish, such as ava-messenger-overview/v1&#x27;
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-video
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      # Optional: overrides the channel id in tools/youtube/youtube.py. Uploads stop when the credentials act for
+      # any other channel.
+      YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+    steps:
+      - name: Read the release tag
+        id: tag
+        run: |
+          if ! [[ &quot;$TAG&quot; =~ ^([a-z0-9-]+)/(v[0-9]+)$ ]]; then
+            echo &quot;::error::&#x27;$TAG&#x27; is not a video release tag: expected &lt;slug&gt;/v&lt;N&gt;, such as ava-messenger-overview/v1.&quot;
+            exit 1
+          fi
+          echo &quot;slug=${BASH_REMATCH[1]}&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+          echo &quot;version=${BASH_REMATCH[2]}&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+
+      - name: Check the YouTube credentials
+        run: |
+          if [ -z &quot;$YOUTUBE_REFRESH_TOKEN&quot; ] || [ -z &quot;$YOUTUBE_CLIENT_ID&quot; ] || [ -z &quot;$YOUTUBE_CLIENT_SECRET&quot; ]; then
+            echo &quot;::error::Set the YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN secrets (see SETUP.md), then run this workflow again for $TAG.&quot;
+            exit 1
+          fi
+
+      # The latest main, not the tag: the video&#x27;s metadata may have been corrected since the tag was made, and the
+      # YouTube id is committed back to main.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: &#x27;3.12&#x27;
+          cache: pip
+          cache-dependency-path: tools/youtube/requirements.txt
+
+      - name: Install the tools
+        run: pip install -r tools/youtube/requirements.txt
+
+      - name: Check the video folder
+        run: |
+          slug=&#x27;${{ steps.tag.outputs.slug }}&#x27;
+          [ -f &quot;videos/$slug/video.json&quot; ] || { echo &quot;::error::videos/$slug/video.json is not on main: merge the video&#x27;s folder before publishing its release.&quot;; exit 1; }
+          python tools/youtube/youtube.py description &quot;$slug&quot; &gt; /dev/null
+
+      - name: Check the channel
+        run: python tools/youtube/youtube.py channel
+
+      - name: Download the video
+        id: file
+        run: |
+          gh release download &quot;$TAG&quot; --pattern &#x27;*.mp4&#x27; --dir release --repo &quot;$GITHUB_REPOSITORY&quot;
+          file=$(ls release/*.mp4 | head -n 1)
+          [ -n &quot;$file&quot; ] || { echo &quot;::error::The release $TAG has no MP4 attached.&quot;; exit 1; }
+          echo &quot;path=$file&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+
+      - name: Upload to YouTube
+        id: youtube
+        run: |
+          slug=&#x27;${{ steps.tag.outputs.slug }}&#x27;
+          version=&#x27;${{ steps.tag.outputs.version }}&#x27;
+          existing=$(python -c &quot;import json; print(json.load(open(&#x27;videos/$slug/video.json&#x27;)).get(&#x27;youtube&#x27;, {}).get(&#x27;version&#x27;, &#x27;&#x27;))&quot;)
+          if [ &quot;$existing&quot; = &quot;$version&quot; ]; then
+            echo &quot;::error::$slug $version is already on YouTube. Publish a new version (youtube.py release) or edit video.json for metadata.&quot;
+            exit 1
+          fi
+          python tools/youtube/youtube.py publish &quot;$slug&quot; --file &#x27;${{ steps.file.outputs.path }}&#x27; --version &quot;$version&quot;
+
+      # Runs even when the upload step failed after the upload (captions, thumbnail, playlists), so a video that
+      # reached YouTube is never uploaded twice by a rerun.
+      - name: Record the YouTube id
+        if: ${{ !cancelled() &amp;&amp; steps.youtube.outputs.id != &#x27;&#x27; }}
+        run: |
+          git config user.name &#x27;github-actions[bot]&#x27;
+          git config user.email &#x27;41898282+github-actions[bot]@users.noreply.github.com&#x27;
+          git add &#x27;videos/${{ steps.tag.outputs.slug }}/video.json&#x27; README.md
+          git commit -m &quot;Publish ${{ steps.tag.outputs.slug }} ${{ steps.tag.outputs.version }}: ${{ steps.youtube.outputs.url }}&quot;
+          for attempt in 1 2 3; do
+            git push origin HEAD:main &amp;&amp; exit 0
+            git pull --rebase origin main
+          done
+          echo &quot;::error::Couldn&#x27;t push the YouTube id to main. Add it to videos/${{ steps.tag.outputs.slug }}/video.json by hand: ${{ steps.youtube.outputs.url }}&quot;
+          exit 1
+
+      - name: Add the YouTube link to the release
+        if: ${{ !cancelled() &amp;&amp; steps.youtube.outputs.id != &#x27;&#x27; }}
+        run: |
+          gh release edit &quot;$TAG&quot; --repo &quot;$GITHUB_REPOSITORY&quot; \
+            --notes &quot;$(gh release view &quot;$TAG&quot; --repo &quot;$GITHUB_REPOSITORY&quot; --json body -q .body)
+
+          **YouTube:** ${{ steps.youtube.outputs.url }}&quot;
+
+      - name: Summary
+        if: ${{ !cancelled() &amp;&amp; steps.youtube.outputs.id != &#x27;&#x27; }}
+        run: |
+          {
+            echo &quot;### ${{ steps.tag.outputs.slug }} ${{ steps.tag.outputs.version }} is on YouTube&quot;
+            echo &quot;&quot;
+            echo &quot;${{ steps.youtube.outputs.url }}&quot;
+            echo &quot;&quot;
+            echo &quot;Uploads from an API project that hasn&#x27;t passed YouTube&#x27;s audit stay private: see SETUP.md, step 8.&quot;
+          } &gt;&gt; &quot;$GITHUB_STEP_SUMMARY&quot;
+</pre></div></div></body></html>

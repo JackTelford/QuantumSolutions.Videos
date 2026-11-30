@@ -71,6 +71,7 @@ from this folder.
 | Privacy policy screenshots | `privacy-policy-page.png` (whole page), `privacy-policy-youtube-section.png` (the YouTube API Services section) |
 | Homepage screenshot with the privacy-policy link | `homepage-footer.png` (footer with the **Privacy** and **YouTube** links), `homepage.png` (whole page) |
 | Terms of Service documentation | `terms.pdf` (or `terms.png`), from `TERMS.md` |
+| Conditional evidence (OAuth = Yes; Video Uploading / Internal Company Tool) | `oauth-upload-evidence.pdf`: the OAuth flow (`oauth-1-choose-account.png`), scopes (`oauth-2-scopes.png`), consent screen (`oauth-3-audience.png`), revocation (`oauth-4-revocation.png`), the upload workflow run (`upload-1-workflow-run.png`), and the complete upload script and workflow. Built from `oauth-upload-evidence.html`. |
 
 ## Section 6: Additional evidence
 
