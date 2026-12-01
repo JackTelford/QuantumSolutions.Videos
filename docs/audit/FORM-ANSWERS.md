@@ -1,8 +1,11 @@
 # YouTube API Services audit: form answers
 
-The answers for the [Audit and Quota Extension Form](https://support.google.com/youtube/contact/yt_api_form), so
-it can be filled in one sitting. **[OWNER]** marks what only the owner can give or attest. Upload the files listed
-from this folder.
+The answers given on the [Audit and Quota Extension Form](https://support.google.com/youtube/contact/yt_api_form),
+and the files uploaded from this folder. **[OWNER]** marks what only the owner gave or attested; those details aren't
+kept here.
+
+**Submitted on November 30, 2026** for project 108070661519, waiting for Google's review (a few weeks). Use this file
+if Google asks for changes or a re-audit.
 
 ## Section 1: Request type
 
@@ -19,8 +22,8 @@ from this folder.
 | Parent company | (leave empty unless there is one) |
 | Primary website | https://quantumcoresolutions.net/ai/ |
 | Country, street, city, state, postal code | **[OWNER]** |
-| Category | **[OWNER]** (closest to software / technology) |
-| Organization size | **[OWNER]** (probably "Startup (fewer than 10 employees)") |
+| Category | Technology/Software Development |
+| Organization size | Startup (fewer than 10 employees) |
 | Primary contact | **[OWNER]** name and email |
 | Technical and business contacts | Same as primary contact |
 
@@ -36,7 +39,7 @@ from this folder.
 - **Monetization:** Free service (we do not charge users). The tool is internal and not sold.
 - **Ads on or within YouTube content:** Not applicable.
 - **Google / YouTube representative:** No, I do not have a Google representative.
-- **How did you learn about the API:** The YouTube Data API documentation.
+- **How did you learn about the API:** Google Developer Documentation.
 - **Content Owner IDs, Google Ads customer IDs:** None.
 
 ## Section 4: API client overview and access
@@ -49,7 +52,7 @@ from this folder.
 | Privacy policy URL | https://quantumcoresolutions.net/ai/privacy-policy-page |
 | Terms of service URL | https://github.com/JackTelford/QuantumSolutions.Videos/blob/main/TERMS.md |
 | Publicly accessible | No: an internal tool run by the channel owner from the command line and GitHub Actions |
-| Demo account | None (no user-facing web app). Special instructions: the full source, setup and workflows are public in the repository above; `tools/youtube/youtube.py` is the client. |
+| Demo account | None (no user-facing web app). Special instructions: the full source, setup and workflows are public in the repository above; `tools/youtube/youtube.py` is the client. **[OWNER]** ticks the demo-account acknowledgment, which the form requires either way. |
 
 ## Section 5: Use cases and quota
 
@@ -59,10 +62,12 @@ from this folder.
 | Google Cloud project number | 108070661519 (project id `quantum-core-solutions-videos`) |
 | Use case categories | Video Uploading & Account Management; Internal Company Tool |
 | Requires Google sign-in (OAuth 2.0) | Yes: the channel owner signs in once with a Desktop OAuth client |
-| Derived metrics and data storage policies | **[OWNER]** ticks the agreement |
+| Derived metrics and data storage policies | Not asked (the form shows it only for analytics use cases) |
 | Expected usage | A few uploads a week; well under 3,000 units a day |
-| API methods used | `youtube.channels.list`, `youtube.videos.insert`, `youtube.videos.list`, `youtube.videos.update`, `youtube.videos.delete`, `youtube.captions.insert`, `youtube.thumbnails.set`, `youtube.playlists.list`, `youtube.playlists.insert`, `youtube.playlistItems.list`, `youtube.playlistItems.insert` |
+| API methods used (endpoints) | `youtube.channels.list`, `youtube.videos.insert`, `youtube.videos.update`, `youtube.captions.insert`, `youtube.thumbnails.set`, `youtube.playlists.list`, `youtube.playlists.insert`, `youtube.playlistItems.list`, `youtube.playlistItems.insert` (the nine calls in `tools/youtube/youtube.py`) |
 | Quota requested | No change / Default quota (10k quota points) |
+| `youtube.videos.insert`: Total Per Day Quota | 100 (the default; uploads have their own daily limit of 100 calls, 1 quota each) |
+| `youtube.videos.insert`: Detailed Justification | Default quota, no increase requested. The tool uploads only our own product demo and tutorial videos to our own channel (@quantumcoresolutions), one upload per published GitHub release: about 1-3 videos a week and never more than 5 in a day, well within the default 100 videos.insert calls per day. |
 
 **Required evidence (Project #1):**
 
@@ -82,8 +87,9 @@ from this folder.
 
 ## Section 7: Attestations
 
-**[OWNER]** reads and ticks every attestation (YouTube API Terms, Google Privacy Policy, Developer Policies,
-termination, demo-account waiver, truthfulness, data-usage consent, support recording), then clicks **Submit**.
+**[OWNER]** read and ticked every attestation (YouTube API Terms, Google Privacy Policy, Developer Policies,
+termination, demo-account waiver, truthfulness, data-usage consent, support recording), solved the reCAPTCHA and
+clicked **Submit**.
 
 ## Website changes made for the audit
 

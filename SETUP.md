@@ -32,8 +32,9 @@ owner's Google account), admin access to this GitHub repository, Python 3.11+, a
 
 > **Status (November 30, 2026):** steps 1 to 7 are done. The project exists, the YouTube Data API v3 is enabled, the
 > consent screen is **In production**, the Desktop OAuth client exists, the channel is signed in, and the three
-> secrets are stored, and the channel is verified by phone (custom thumbnails work). What is left is step 8: the API
-> audit ([docs/audit](docs/audit/FORM-ANSWERS.md)).
+> secrets are stored, and the channel is verified by phone (custom thumbnails work). Step 8, the API audit, was
+> submitted on November 30, 2026 and is waiting for Google's review ([docs/audit](docs/audit/FORM-ANSWERS.md)). Until
+> it's approved, API uploads stay private: publish videos people can watch through YouTube Studio (step 8).
 
 ---
 
@@ -156,14 +157,15 @@ video people can watch before then:
 3. Merge it: the **YouTube metadata** workflow (or `python tools/youtube/youtube.py update <slug>`) then sets the
    title, description, chapters, tags, playlists and thumbnail from `video.json`. Those calls aren't restricted.
 
-Every answer, the diagrams, the Terms of Service document and the evidence screenshots are ready in
-[docs/audit](docs/audit/FORM-ANSWERS.md); that file also lists what only the owner can fill in and the two gaps to fix
-on the website first.
+To unlock unlisted and public uploads, the free
+[YouTube API Services audit and quota extension form](https://support.google.com/youtube/contact/yt_api_form) is
+submitted once for the Google Cloud project of step 2. **It was submitted on November 30, 2026**; the review takes a
+few weeks, and Google replies to the primary contact's email. Every answer, the diagrams, the Terms of Service document
+and the evidence that were sent are in [docs/audit](docs/audit/FORM-ANSWERS.md). If Google asks for changes or a
+re-audit, start from that file.
 
-To unlock unlisted and public uploads, submit the free
-[YouTube API Services audit and quota extension form](https://support.google.com/youtube/contact/yt_api_form) once,
-for the Google Cloud project of step 2 (give the project number from the console's dashboard, and say it publishes
-the company's own videos to its own channel). It takes a few weeks.
+Once it's approved, nothing changes in this repository: the next release uploads with the `privacyStatus` of its
+`video.json` (unlisted by default). Videos the API uploaded before the approval stay private.
 
 Also verify the channel by phone (https://www.youtube.com/verify, or YouTube Studio > Settings > Channel > Feature
 eligibility): custom thumbnails and videos longer than 15 minutes need it. Until then, a publish leaves
