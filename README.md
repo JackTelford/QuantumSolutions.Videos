@@ -81,6 +81,11 @@ cp -r .agents/skills/qcs-video-producer/templates/video videos/<slug>
 python tools/youtube/youtube.py description <slug>     # preview what YouTube will show
 ```
 
+The narration uses the company's Azure AI Speech key, read from the
+[QuantumSolutions](https://github.com/JackTelford/QuantumSolutions) checkout next to this one (or `AZURE_SPEECH_KEY`
+and `AZURE_SPEECH_REGION`); without it, `edge-tts` speaks the same voice
+([SKILL.md](.agents/skills/qcs-video-producer/SKILL.md#prerequisites)).
+
 You also need the .NET 10 SDK for the recorder, and a local copy of the
 [QuantumSolutions](https://github.com/JackTelford/QuantumSolutions) site with fake data to record
 ([recording.md](.agents/skills/qcs-video-producer/references/recording.md)).

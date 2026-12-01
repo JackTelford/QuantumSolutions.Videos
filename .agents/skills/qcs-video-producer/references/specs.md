@@ -75,8 +75,10 @@ Every Quantum Core Solutions video follows these values. They are applied by `sc
 
 ## Voice
 
-- `en-US-AvaMultilingualNeural` at `+2%` rate, through `edge-tts` 7.3.1 or later: a warm, clear voice that shares
-  its name with the AVA brand, the same in every Quantum Core Solutions video.
+- `en-US-AvaMultilingualNeural` at `+2%` rate: a warm, clear voice that shares its name with the AVA brand, the same
+  in every Quantum Core Solutions video. `scripts/narrate.py` gets it from Azure AI Speech with the company's Speech
+  key, as 24 kHz mono MP3 at 48 kbps, and from `edge-tts` 7.3.1 or later (the same voice and format) when no key is
+  found. Each step's stamp names the engine, so a video is never narrated with two engines.
 - Pronunciation fixes in `SPOKEN` (`scripts/narrate.py`), such as "ASP.NET" spoken as "A.S.P. .NET" and "SaaS" as
   "sass". The captions keep the written form.
 - Letters said one by one are written as an abbreviation with periods ("A.S.P.", "C.S.V."), so the voice says them

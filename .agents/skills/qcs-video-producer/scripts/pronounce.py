@@ -8,6 +8,9 @@ Example: python pronounce.py "It encrypts secrets with {} Core Data Protection."
 Spell an initialism with dots and no spaces, "A.S.P.": the voice says it as one word of about 0.2 seconds a letter,
 the natural pace of an initialism. "A, S, P" pauses almost a second after each letter, and "A S P" runs the letters
 together into "asp".
+
+This probe uses edge-tts even when narrate.py uses Azure AI Speech: it needs the word timings that edge-tts streams,
+and both serve the same Ava voice, so a spelling chosen here reads the same in the narration.
 """
 import asyncio
 import sys
