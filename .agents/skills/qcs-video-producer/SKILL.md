@@ -32,7 +32,7 @@ adapted from: the storyboard and slides of a module overview. Read it before wri
 | Recording | Chromium at 1536x864 CSS pixels, device scale 1.25, light color scheme, en-US, shown at 1728x972 in a cyan frame |
 | Branding | Deep navy background with teal and orange glows, the AVA logo (`branding/AVA-Logo.png`) on the opening and closing cards, the AVA icon (`branding/AVA-Icon.png`) and "Quantum Core Solutions" in the header, Open Sans from `branding/fonts` |
 | Colors | AVA cyan `#00D4FF` (accents, frame, pills, highlights, clicks), AVA orange `#FF8E00`, deep teal `#017D9D` (glows), navy `#080E1A` (text on cyan) |
-| Voice | `en-US-AvaMultilingualNeural`, rate `+2%`, through `edge-tts` 7.3.1 or later: the same voice in every video |
+| Voice | `en-US-AvaMultilingualNeural`, rate `+2%`, through Azure AI Speech with the company's Speech key (`edge-tts` 7.3.1 or later without one): the same voice in every video |
 | Structure | Opening card, numbered chapters (chapter card + slides or recordings), closing card |
 | Captions | WebVTT and SRT, from the narration, at most about 13 words each |
 
@@ -45,7 +45,12 @@ The full specification, with every value and the reasons behind them, is in `ref
 - .NET 10 SDK, for the recorder (Playwright for .NET; run `pwsh <bin>/playwright.ps1 install chromium` once).
 - A throwaway local copy of the site to record (`src/QuantumSolutions.Web` of `JackTelford/QuantumSolutions`) with
   realistic, fake data: see `references/recording.md`. **Never record the production site.**
-- Internet access for the voice (`edge-tts` calls the Microsoft Edge speech service).
+- The Azure AI Speech key, for the voice. `narrate.py` reads it when it runs, from `AZURE_SPEECH_KEY` and
+  `AZURE_SPEECH_REGION`, or else from `OrchardCore:QuantumCoreSolutions_AzureSpeech` in the site's `appsettings.json`
+  (`QCS_APPSETTINGS`, or `../QuantumSolutions/src/QuantumSolutions.Web/App_Data/appsettings.json` next to this
+  repository). It never prints or stores the key. Without a key it uses `edge-tts` (the same voice through the free
+  Microsoft Edge speech service), and `scripts/pronounce.py` always does. Narration runs on your computer only: no
+  GitHub secret is needed. It's billed per character on the same Speech resource as the site.
 - For publishing: `pip install -r tools/youtube/requirements.txt`, and the one-time setup in `SETUP.md`.
 
 ## Workflow
